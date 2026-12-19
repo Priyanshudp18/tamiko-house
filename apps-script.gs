@@ -11,12 +11,12 @@
  * 4. To get Excel: open the sheet → File → Download → Microsoft Excel (.xlsx).
  *
  * Tamikian IDs (as asked):
- *   Early access starts at 1831, Waitlist at 4789. The first join adds 35, the next 36, then 37 and so on.
- *   If nobody has joined that list for 24 hours, the next join adds 350, then the steps carry on.
+ *   Same rule for both lists. Early access starts at 1831, Waitlist at 4789. The first join adds 35, the next 36, then 37 and so on.
+ *   If nobody has joined that list for 24 hours, the next join adds 150, then the steps carry on.
  */
 const NOTIFY_EMAIL = "support@tamiko.club";
 const START = { early: 1831, line: 4789 };
-const FIRST_STEP = 35, QUIET_JUMP = 350, QUIET_MS = 24 * 60 * 60 * 1000;
+const FIRST_STEP = 35, QUIET_JUMP = 150, QUIET_MS = 24 * 60 * 60 * 1000;
 
 const EARLY = "Early access", LINE = "Waitlist";
 const HEAD = {

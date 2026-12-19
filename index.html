@@ -115,7 +115,7 @@ h1,h2,p{margin:0}
 .dome .st{position:absolute;right:8px;top:8px;font-size:11px;font-weight:800;border-radius:6px;padding:3px 7px;color:#0b0710;transform:rotate(6deg)}
 .dome.ok{border-color:#c6ff4a}.dome.no{border-color:#ff4d5e}
 .dots{display:flex;gap:6px}.dots i{flex:1;height:5px;border-radius:3px;background:rgba(246,239,232,.15)}.dots i.ok{background:#c6ff4a;box-shadow:0 0 8px rgba(198,255,74,.7)}.dots i.no{background:#ff4d5e}
-#card{position:relative;border-radius:18px;aspect-ratio:1.586;padding:18px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;background:linear-gradient(135deg,#1b141c 0%,#2e2230 45%,#0b090d 100%);border:1px solid rgba(217,185,138,.6);box-shadow:0 26px 60px rgba(0,0,0,.65);transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .15s}
+#card{position:relative;flex:none;border-radius:18px;min-height:200px;padding:18px;display:flex;gap:14px;flex-direction:column;justify-content:space-between;overflow:hidden;background:linear-gradient(135deg,#1b141c 0%,#2e2230 45%,#0b090d 100%);border:1px solid rgba(217,185,138,.6);box-shadow:0 26px 60px rgba(0,0,0,.65);transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .15s}
 #card::after{content:"";position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 42%,rgba(246,201,212,.3) 50%,transparent 58%);animation:sheen 3.4s ease-in-out infinite;pointer-events:none}
 @keyframes sheen{from{transform:translateX(-40%)}to{transform:translateX(40%)}}
 #card .r{display:flex;justify-content:space-between;align-items:center;gap:8px;position:relative;z-index:1}
@@ -147,8 +147,8 @@ const CFG = {
   // "Tamiko house" Google Sheet (tabs: Early access, Waitlist). Empty = this page's own store, or this browser only.
   endpoint: ''
 };
-// Tamikian IDs: early access from 1831, waitlist from 4789; +35, +36, +37… per join; +350 after a 24-hour quiet spell
-const IDS = { start: { early: 1831, line: 4789 }, step: 35, quietJump: 350, quietMs: 24 * 3600 * 1000 };
+// Tamikian IDs (same rule for both lists): early access from 1831, waitlist from 4789; +35, +36, +37… per join; +150 after a 24-hour quiet spell
+const IDS = { start: { early: 1831, line: 4789 }, step: 35, quietJump: 150, quietMs: 24 * 3600 * 1000 };
 
 /* ================= backend =================
    Uses this artifact's own database when the viewer is signed in (records + checks are real):
@@ -815,16 +815,19 @@ function cardImage(line) {
   const W = 1200, H = 756, c = cv(W, H), x = c.getContext('2d');
   const g = x.createLinearGradient(0, 0, W, H);
   if (line) { g.addColorStop(0, '#ece8f6'); g.addColorStop(0.38, '#c9c1e6'); g.addColorStop(0.7, '#f3d6e4'); g.addColorStop(1, '#b9a7ff'); }
-  else { g.addColorStop(0, '#1b141c'); g.addColorStop(0.45, '#2e2230'); g.addColorStop(1, '#0b090d'); }
+  else { [['#9c7a45', 0], ['#f3e1b5', 0.18], ['#b08d57', 0.34], ['#fff1cc', 0.5], ['#a07c48', 0.66], ['#e9d3a1', 0.82], ['#8a6a3a', 1]].forEach(([c, o]) => g.addColorStop(o, c)); }
   rr(x, 0, 0, W, H, 56); x.fillStyle = g; x.fill();
-  x.lineWidth = 4; x.strokeStyle = line ? 'rgba(255,255,255,.8)' : 'rgba(217,185,138,.7)'; rr(x, 2, 2, W - 4, H - 4, 54); x.stroke();
-  const ink = line ? '#1b1530' : '#f6efe8', sub = line ? '#4b4268' : '#b8b0c2';
+  if (!line) { x.save(); rr(x, 0, 0, W, H, 56); x.clip(); for (let i = 0; i < W; i += 3) { x.fillStyle = i % 6 ? 'rgba(0,0,0,.04)' : 'rgba(255,255,255,.06)'; x.fillRect(i, 0, 1, H); } x.restore(); }
+  x.lineWidth = 4; x.strokeStyle = line ? 'rgba(255,255,255,.8)' : 'rgba(255,241,204,.9)'; rr(x, 2, 2, W - 4, H - 4, 54); x.stroke();
+  const ink = line ? '#1b1530' : '#2a1d10', sub = line ? '#4b4268' : '#5a4325';
   x.textBaseline = 'alphabetic'; x.textAlign = 'left';
-  x.font = '800 72px "Plus Jakarta Sans"'; x.fillStyle = ink; x.fillText('tam', 70, 130); const w = x.measureText('tam').width; x.fillStyle = line ? '#c2416a' : '#ff7aa2'; x.fillText('iko', 70 + w, 130);
+  x.font = '800 72px "Plus Jakarta Sans"'; x.fillStyle = ink; x.fillText('tam', 70, 130); const w = x.measureText('tam').width; x.fillStyle = line ? '#c2416a' : '#8e1f43'; x.fillText('iko', 70 + w, 130);
   x.font = '500 30px "JetBrains Mono"'; x.fillStyle = sub; x.fillText('tamiko.club', 72, 178);
-  x.textAlign = 'right'; x.font = '700 28px "JetBrains Mono"'; x.fillStyle = line ? '#1b1530' : '#d9b98a'; x.fillText(line ? 'WAITLIST PASS' : 'EARLY ACCESS · FOUNDING', W - 70, 118);
+  x.textAlign = 'right';
+  if (line) { x.font = '700 28px "JetBrains Mono"'; x.fillStyle = '#1b1530'; x.fillText('WAITLIST PASS', W - 70, 118); }
+  else { x.font = '700 40px "JetBrains Mono"'; x.fillStyle = '#2a1d10'; try { x.letterSpacing = '12px'; } catch (e) {} x.fillText('EXCLUSIVE', W - 58, 120); try { x.letterSpacing = '0px'; } catch (e) {} x.font = '700 24px "JetBrains Mono"'; x.fillStyle = '#5a4325'; x.fillText('EARLY ACCESS · FOUNDING', W - 70, 166); }
   x.textAlign = 'left'; x.font = '800 76px "Plus Jakarta Sans"'; x.fillStyle = ink; x.fillText(S.name || '', 70, 410);
-  x.font = '500 38px "Plus Jakarta Sans"'; x.fillStyle = line ? '#4b4268' : '#f6c9d4'; x.fillText(S.city || '', 72, 466);
+  x.font = '500 38px "Plus Jakarta Sans"'; x.fillStyle = sub; x.fillText(S.city || '', 72, 466);
   x.font = '700 24px "JetBrains Mono"'; x.fillStyle = sub; x.fillText('TAMIKO CODE', 72, 616); x.textAlign = 'right'; x.fillText('TAMIKIAN ID', W - 70, 616);
   x.textAlign = 'left'; x.font = '700 58px "JetBrains Mono"'; x.fillStyle = ink; x.fillText(S.code || '', 70, 680);
   x.textAlign = 'right'; x.font = '700 40px "JetBrains Mono"'; x.fillText(S.tid || '', W - 70, 680);
@@ -846,10 +849,10 @@ async function showCard(back) {
   const msg = `Get early access to something you never imagined.\n\nTAMIKO!\nFind what you love!\nDiscover more!\n\nUse my Tamikian code: ${S.code}\n${CFG.site}/?ref=${S.code}`;
   sheet(`<p class="kick">${back ? 'WELCOME BACK' : line ? 'YOU\u2019RE ON THE WAITLIST' : 'WELCOME, TAMIKIAN'}</p>
 <h2 class="h">${back ? 'You\u2019re already in, ' + esc(first) + '.' : line ? esc(first) + ', you\u2019re on the waitlist.' : 'You\u2019re in, ' + esc(first) + '.'}</h2>
-${line ? waitCard() : `<div id="card">
-<div class="r"><div style="display:flex;flex-direction:column;gap:2px"><div class="logo" style="font-size:20px">tam<b>iko</b></div><div class="mono" style="font-size:11px;color:var(--mute)">tamiko.club</div></div><div class="mono" style="font-size:11px;color:var(--gold)">${line ? 'WAITLIST' : 'EARLY ACCESS · FOUNDING'}</div></div>
-<div class="r" style="flex-direction:column;align-items:flex-start;gap:2px"><div style="font-size:21px;font-weight:800">${esc(S.name || '')}</div><div style="font-size:13px;color:var(--blush)">${esc(S.city || '—')}</div></div>
-<div class="r" style="align-items:flex-end"><div><div style="font-size:10px;color:var(--mute);letter-spacing:.1em">TAMIKO CODE</div><div class="mono" style="font-size:20px;font-weight:700;letter-spacing:.06em">${esc(S.code)}</div></div><div style="text-align:right"><div style="font-size:10px;color:var(--mute);letter-spacing:.1em">TAMIKIAN ID</div><div class="mono" style="font-size:14px;font-weight:700">${esc(S.tid || '—')}</div></div></div>
+${line ? waitCard() : `<div id="card" style="color:#2a1d10;border-color:rgba(255,241,204,.9);background:repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 1px,rgba(0,0,0,.05) 1px 3px),linear-gradient(115deg,#9c7a45 0%,#f3e1b5 18%,#b08d57 34%,#fff1cc 50%,#a07c48 66%,#e9d3a1 82%,#8a6a3a 100%);box-shadow:0 26px 60px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.7),inset 0 -1px 0 rgba(0,0,0,.25)">
+<div class="r"><div style="display:flex;flex-direction:column;gap:2px"><div class="logo" style="font-size:20px;color:#2a1d10">tam<b style="color:#8e1f43">iko</b></div><div class="mono" style="font-size:11px;color:#5a4325">tamiko.club</div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><div class="mono" style="font-size:12px;font-weight:700;letter-spacing:.28em;color:#2a1d10;text-shadow:0 1px 0 rgba(255,255,255,.6)">EXCLUSIVE</div><div class="mono" style="font-size:10px;color:#5a4325;letter-spacing:.08em">EARLY ACCESS · FOUNDING</div></div></div>
+<div class="r" style="flex-direction:column;align-items:flex-start;gap:2px"><div style="font-size:21px;font-weight:800;text-shadow:0 1px 0 rgba(255,255,255,.5)">${esc(S.name || '')}</div><div style="font-size:13px;color:#5a4325">${esc(S.city || '—')}</div></div>
+<div class="r" style="align-items:flex-end;flex-wrap:wrap;row-gap:8px"><div><div style="font-size:10px;color:#5a4325;letter-spacing:.1em">TAMIKO CODE</div><div class="mono" style="font-size:19px;font-weight:700;letter-spacing:.05em">${esc(S.code)}</div></div><div style="text-align:right"><div style="font-size:10px;color:#5a4325;letter-spacing:.1em">TAMIKIAN ID</div><div class="mono" style="font-size:15px;font-weight:700">${esc(S.tid || '—')}</div></div></div>
 </div>`}
 ${line ? `<p style="font-size:15px;line-height:1.45;color:var(--ink)">Waitlist era, but make it cute. <span style="color:#d9d0ff">The founding seats go first.</span></p>
 <button class="btn" id="upg" style="background:linear-gradient(90deg,#e8789a,#b9a7ff)">Still want early access? Play the game</button>`
