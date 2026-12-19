@@ -1,6 +1,6 @@
 /**
  * the tamiko house (tamiko.club/house) → Google Sheet with two tabs + card images in Drive.
- * Runs in the priyanshu@tamiko.club Google account (the account that owns the sheet below).
+ * Runs in the tamikotechnologies@gmail.com account; the sheet (owned by priyanshu@tamiko.club) is shared with it.
  *
  * Setup (one time, about 3 minutes):
  * 1. script.google.com → New project → name it "Tamiko house". Paste this whole file. Save.

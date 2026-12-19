@@ -167,6 +167,7 @@ BE.ready = (async () => {
   } catch (e) { BE.db = null; }
 })();
 const LS = { get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+try { if (localStorage.getItem('tk_v') !== '3') { Object.keys(localStorage).filter((k) => /^tk/.test(k)).forEach((k) => localStorage.removeItem(k)); localStorage.setItem('tk_v', '3'); } } catch (e) {}
 async function sha(v) { try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('tamiko:' + v)); return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join(''); } catch (e) { let h = 0; for (const c of v) h = (h * 31 + c.charCodeAt(0)) | 0; return 'h' + Math.abs(h); } }
 const EP = {
   async get(params) { const u = CFG.endpoint + '?' + new URLSearchParams(params); const r = await fetch(u); return r.json(); },
@@ -246,7 +247,6 @@ const A = { ctx: null, master: null, muted: true, music: false };
 function audio() {
   if (A.ctx) return;
   try { A.ctx = new (window.AudioContext || window.webkitAudioContext)(); A.master = A.ctx.createGain(); A.master.gain.value = 0; A.master.connect(A.ctx.destination); } catch (e) { A.ctx = null; return; }
-  try { const el = $('track'); A.mg = A.ctx.createGain(); A.mg.gain.value = el.volume; A.ctx.createMediaElementSource(el).connect(A.mg); A.mg.connect(A.ctx.destination); el.volume = 1; } catch (e) { A.mg = null; }
 }
 function tone(f, t, d, g, type) { const c = A.ctx; if (!c) return; const o = c.createOscillator(), v = c.createGain(); o.type = type || 'sine'; o.frequency.value = f; v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(g, t + 0.01); v.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(v); v.connect(A.master); o.start(t); o.stop(t + d + 0.05); }
 function noise(t, d, g, hp, sweep) { const c = A.ctx; if (!c) return; const b = c.createBuffer(1, Math.floor(c.sampleRate * d), c.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / ch.length); const s = c.createBufferSource(); s.buffer = b; const f = c.createBiquadFilter(); f.type = sweep ? 'bandpass' : 'highpass'; f.frequency.value = hp; if (sweep) { f.frequency.setValueAtTime(200, t); f.frequency.exponentialRampToValueAtTime(3000, t + d); } const v = c.createGain(); v.gain.value = g; s.connect(f); f.connect(v); v.connect(A.master); s.start(t); }
@@ -261,8 +261,8 @@ const play = (n) => { if (A.ctx && !A.muted) try { sfx[n](); } catch (e) {} };
 // song map in seconds (from the track's loudness; adjust if a section starts elsewhere)
 const SONG = { suspense: [0, 12.8], hook: [60.6, 87.6], verse: [12.8, 60.6] };
 let songMode = 'off', fadeT = null;
-function gv() { return A.mg ? A.mg.gain.value : $('track').volume; }
-function sv(v) { if (A.mg) A.mg.gain.value = v; else $('track').volume = v; }
+function gv() { return $('track').volume; }
+function sv(v) { try { $('track').volume = v; } catch (e) {} }
 function wake() { audio(); if (A.ctx && A.ctx.state !== 'running') A.ctx.resume().catch(() => {}); }
 function fadeTo(v, ms, done) { clearInterval(fadeT); const v0 = gv(), t0 = performance.now(); fadeT = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / ms); sv(Math.max(0, Math.min(1, v0 + (v - v0) * k))); if (k >= 1) { clearInterval(fadeT); done && done(); } }, 30); }
 const VOL = () => 0.8;
