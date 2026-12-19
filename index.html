@@ -94,7 +94,7 @@ h1,h2,p{margin:0}
 @keyframes rise{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
 #x{position:absolute;right:8px;top:8px;width:44px;height:44px;border:0;background:transparent;color:var(--mute);font-size:24px;line-height:1}
 .kick{font-family:"JetBrains Mono",monospace;font-size:12px;letter-spacing:.1em;color:var(--gold)}
-.h{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.12;padding-right:28px}
+.h{font-size:26px;font-weight:800;letter-spacing:-.01em;line-height:1.15;padding-right:28px;text-wrap:balance}
 .sub{font-size:15px;color:var(--mute)}
 .in{height:54px;border-radius:12px;border:1px solid rgba(246,239,232,.22);background:rgba(0,0,0,.45);padding:0 16px;font-size:16px;color:var(--ink);width:100%}
 .btn{height:54px;border:0;border-radius:12px;background:var(--rose2);color:#1a0610;font-weight:800;font-size:16px;padding:0 18px;width:100%;display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none}
@@ -656,7 +656,7 @@ $('cta').addEventListener('click', () => { play('tick'); if (ME) { Object.assign
 
 function stepContact() {
   sheet(`<p class="kick">REQUEST EARLY ACCESS</p>
-<h2 class="h">Name + number. We\u2019ll check if you\u2019re already in.</h2>
+<h2 class="h">Your name and number.</h2><p class="sub">We\u2019ll check if you\u2019re already in.</p>
 <form id="f" style="display:flex;flex-direction:column;gap:10px" novalidate>
 <label for="nm" class="sub" style="font-size:13px">Your name</label>
 <input id="nm" name="nm" class="in" autocomplete="name" placeholder="First name" value="${esc(S.name)}">
