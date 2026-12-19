@@ -150,3 +150,11 @@ function card_(d) { // card image (PNG, base64) → Drive → shown in the row
   return { ok: true };
 }
 
+
+// Fresh start before launch: removes every entry from both tabs, trashes the saved card images, and restarts Tamikian IDs (early 1831, waitlist 4789).
+function freshStart() {
+  ["early", "line"].forEach((k) => { const sh = sheet_(k), n = sh.getLastRow(); if (n >= 2) sh.deleteRows(2, n - 1); });
+  const p = PropertiesService.getScriptProperties(); p.deleteProperty("ID_early"); p.deleteProperty("ID_line");
+  const files = DriveApp.getFolderById(p.getProperty("FOLDER_ID")).getFiles(); let t = 0; while (files.hasNext()) { files.next().setTrashed(true); t++; }
+  Logger.log("Cleared both tabs, trashed " + t + " card images, IDs restarted.");
+}
