@@ -245,7 +245,8 @@ let ME = null;
 const A = { ctx: null, master: null, muted: true, music: false };
 function audio() {
   if (A.ctx) return;
-  try { A.ctx = new (window.AudioContext || window.webkitAudioContext)(); A.master = A.ctx.createGain(); A.master.gain.value = 0; A.master.connect(A.ctx.destination); } catch (e) { A.ctx = null; }
+  try { A.ctx = new (window.AudioContext || window.webkitAudioContext)(); A.master = A.ctx.createGain(); A.master.gain.value = 0; A.master.connect(A.ctx.destination); } catch (e) { A.ctx = null; return; }
+  try { const el = $('track'); A.mg = A.ctx.createGain(); A.mg.gain.value = el.volume; A.ctx.createMediaElementSource(el).connect(A.mg); A.mg.connect(A.ctx.destination); el.volume = 1; } catch (e) { A.mg = null; }
 }
 function tone(f, t, d, g, type) { const c = A.ctx; if (!c) return; const o = c.createOscillator(), v = c.createGain(); o.type = type || 'sine'; o.frequency.value = f; v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(g, t + 0.01); v.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(v); v.connect(A.master); o.start(t); o.stop(t + d + 0.05); }
 function noise(t, d, g, hp, sweep) { const c = A.ctx; if (!c) return; const b = c.createBuffer(1, Math.floor(c.sampleRate * d), c.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / ch.length); const s = c.createBufferSource(); s.buffer = b; const f = c.createBiquadFilter(); f.type = sweep ? 'bandpass' : 'highpass'; f.frequency.value = hp; if (sweep) { f.frequency.setValueAtTime(200, t); f.frequency.exponentialRampToValueAtTime(3000, t + d); } const v = c.createGain(); v.gain.value = g; s.connect(f); f.connect(v); v.connect(A.master); s.start(t); }
@@ -260,16 +261,19 @@ const play = (n) => { if (A.ctx && !A.muted) try { sfx[n](); } catch (e) {} };
 // song map in seconds (from the track's loudness; adjust if a section starts elsewhere)
 const SONG = { suspense: [0, 12.8], hook: [60.6, 87.6], verse: [12.8, 60.6] };
 let songMode = 'off', fadeT = null;
-function fadeTo(v, ms, done) { const el = $('track'); clearInterval(fadeT); const v0 = el.volume, t0 = performance.now(); fadeT = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / ms); el.volume = Math.max(0, Math.min(1, v0 + (v - v0) * k)); if (k >= 1) { clearInterval(fadeT); done && done(); } }, 30); }
-const VOL = () => (A.muted ? 0 : 0.8);
+function gv() { return A.mg ? A.mg.gain.value : $('track').volume; }
+function sv(v) { if (A.mg) A.mg.gain.value = v; else $('track').volume = v; }
+function wake() { audio(); if (A.ctx && A.ctx.state !== 'running') A.ctx.resume().catch(() => {}); }
+function fadeTo(v, ms, done) { clearInterval(fadeT); const v0 = gv(), t0 = performance.now(); fadeT = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / ms); sv(Math.max(0, Math.min(1, v0 + (v - v0) * k))); if (k >= 1) { clearInterval(fadeT); done && done(); } }, 30); }
+const VOL = () => 0.8;
 function suspense() {
   const el = $('track'); if (!el || songMode !== 'off') return; songMode = 'suspense';
-  el.currentTime = SONG.suspense[0]; el.volume = 0; const p = el.play(); if (p && p.catch) p.catch(() => { songMode = 'off'; });
+  el.currentTime = SONG.suspense[0]; sv(0); const p = el.play(); if (p && p.catch) p.catch(() => { songMode = 'off'; });
   fadeTo(VOL() * 0.7, 2500);
 }
 function music() {
   const el = $('track'); if (!el) return; A.music = true;
-  const go = () => { songMode = 'hook'; el.currentTime = SONG.hook[0]; el.volume = 0; const p = el.play(); if (p && p.catch) p.catch(() => {}); fadeTo(VOL(), 900); };
+  const go = () => { songMode = 'hook'; el.currentTime = SONG.hook[0]; sv(0); const p = el.play(); if (p && p.catch) p.catch(() => {}); fadeTo(VOL(), 900); };
   if (songMode === 'suspense' && !el.paused) fadeTo(0, 450, go); else go();
 }
 $('track').addEventListener('timeupdate', () => {
@@ -280,9 +284,9 @@ $('track').addEventListener('timeupdate', () => {
 });
 $('track').loop = false;
 $('track').addEventListener('ended', () => { const el = $('track'); songMode = 'verse'; el.currentTime = SONG.verse[0]; el.play().catch(() => {}); });
-function setMute(m) { A.muted = m; const el = $('track'); if (el && songMode !== 'off') { clearInterval(fadeT); el.volume = m ? 0 : (songMode === 'suspense' ? 0.56 : 0.8); } if (A.master) A.master.gain.setTargetAtTime(m ? 0 : 0.85, A.ctx.currentTime, 0.08); $('wave').style.display = m ? 'none' : ''; $('xx').style.display = m ? '' : 'none'; $('mute').setAttribute('aria-label', m ? 'turn sound on' : 'mute sound'); }
-$('mute').addEventListener('click', () => { audio(); if (A.ctx && A.ctx.state === 'suspended') A.ctx.resume(); setMute(!A.muted); if (!A.muted && songMode === 'off' && !entered) suspense(); });
-addEventListener('pointerdown', (e) => { if (entered || songMode !== 'off' || e.target.closest('#enter') || e.target.closest('#mute')) return; audio(); if (A.ctx && A.ctx.state === 'suspended') A.ctx.resume(); setMute(false); suspense(); }, { capture: true });
+function setMute(m) { A.muted = m; const el = $('track'); if (el) el.muted = m; if (A.master) A.master.gain.setTargetAtTime(m ? 0 : 0.85, A.ctx.currentTime, 0.08); $('wave').style.display = m ? 'none' : ''; $('xx').style.display = m ? '' : 'none'; $('mute').setAttribute('aria-label', m ? 'turn sound on' : 'mute sound'); }
+$('mute').addEventListener('click', (e) => { e.stopPropagation(); wake(); setMute(!A.muted); if (!A.muted) { const el = $('track'); if (songMode === 'off') { if (entered) music(); else suspense(); } else if (el.paused) el.play().catch(() => {}); } });
+addEventListener('pointerdown', (e) => { if (entered || songMode !== 'off' || e.target.closest('#enter') || e.target.closest('#mute')) return; wake(); setMute(false); suspense(); }, { capture: true });
 
 /* ================= three ================= */
 let renderer, scene, camera, composer = null, bokeh = null, ok3d = typeof THREE !== 'undefined';
@@ -601,7 +605,7 @@ function ready() {
 }
 $('enter').addEventListener('click', async () => {
   if (entered) return; entered = true;
-  audio(); if (A.ctx && A.ctx.state === 'suspended') A.ctx.resume(); setMute(false); $('mute').classList.remove('hide');
+  wake(); setMute(false); $('mute').classList.remove('hide');
   play('enter'); music();
   $('gateTop').style.transition = $('gateBot').style.transition = 'opacity .6s'; $('gateTop').style.opacity = 0; $('gateBot').style.opacity = 0;
   setTimeout(() => { $('gateTop').classList.add('hide'); $('gateBot').classList.add('hide'); }, 650);
