@@ -148,3 +148,9 @@ function card_(d) { // card image (PNG, base64) → Drive → shown in the row
   sh.setRowHeight(h.row, 160);
   return { ok: true };
 }
+
+// Clears test rows (phone 9000000001) and restarts the Tamikian IDs from the start. Run only before launch.
+function resetTestData() {
+  ["early", "line"].forEach((k) => { const sh = sheet_(k); for (let r = sh.getLastRow(); r >= 2; r--) if (String(sh.getRange(r, 3).getValue()).replace(/^'/, "") === "9000000001") sh.deleteRow(r); });
+  const p = PropertiesService.getScriptProperties(); p.deleteProperty("ID_early"); p.deleteProperty("ID_line");
+}
