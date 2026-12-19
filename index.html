@@ -191,7 +191,7 @@ const api = {
   async check(phone) {
     if (CFG.endpoint) { try { const r = await EP.get({ a: 'check', phone }); return r && r.found ? r : null; } catch (e) { return null; } }
     await BE.ready; const h = await sha(phone);
-    if (BE.db && BE.uid) { try { const sn = await BE.db.doc('members/' + BE.uid).get(); if (sn.exists && sn.data().phone === phone) return Object.assign({}, sn.data()); } catch (e) {} }
+    if (BE.db && BE.uid) { try { const sn = await BE.db.doc('members/' + BE.uid + '/entries/' + h).get(); if (sn.exists && sn.data().phone === phone) return Object.assign({}, sn.data()); } catch (e) {} }
     if (BE.db) { try { const sn = await BE.db.doc('index/' + h).get(); if (sn.exists) return Object.assign({ phone, partial: true }, sn.data()); } catch (e) {} }
     return LS.get('tk_' + h);
   },
@@ -212,7 +212,7 @@ const api = {
     await BE.ready; const h = await sha(rec.phone);
     rec.waitlistId = rec.tid; rec.tid = await nextId('early'); rec.mode = 'early'; rec.upgradedAt = new Date().toISOString();
     if (BE.db) { try { await BE.db.doc('codes/' + rec.code).set({ mode: 'early', at: rec.at || rec.upgradedAt }); await BE.db.doc('index/' + h).set({ mode: 'early', code: rec.code, tid: rec.tid, by: rec.vouch || '', optedEarly: true, at: rec.at || rec.upgradedAt }); } catch (e) {} }
-    if (BE.db && BE.uid) { try { const sn = await BE.db.doc('members/' + BE.uid).get(); if (sn.exists && sn.data().phone === rec.phone) await BE.db.doc('members/' + BE.uid).set(Object.assign({}, sn.data(), { mode: 'early', tid: rec.tid, waitlistId: rec.waitlistId, optedEarly: true, upgradedAt: rec.upgradedAt, vouch: rec.vouch || '', score: rec.score || 0 })); } catch (e) {} }
+    if (BE.db && BE.uid) { try { const sn = await BE.db.doc('members/' + BE.uid + '/entries/' + h).get(); if (sn.exists && sn.data().phone === rec.phone) await BE.db.doc('members/' + BE.uid + '/entries/' + h).set(Object.assign({}, sn.data(), { mode: 'early', tid: rec.tid, waitlistId: rec.waitlistId, optedEarly: true, upgradedAt: rec.upgradedAt, vouch: rec.vouch || '', score: rec.score || 0 })); } catch (e) {} }
     LS.set('tk_' + h, Object.assign(LS.get('tk_' + h) || {}, rec));
     return rec;
   },
@@ -227,7 +227,7 @@ const api = {
         await BE.db.doc('index/' + h).set({ mode: rec.mode, code, tid: rec.tid, by: rec.vouch || '', at: rec.at });
       } catch (e) {}
     } else LS.set('tkc_' + code, { mode: rec.mode });
-    if (BE.db && BE.uid) { try { await BE.db.doc('members/' + BE.uid).set(rec); } catch (e) {} }
+    if (BE.db && BE.uid) { try { await BE.db.doc('members/' + BE.uid + '/entries/' + h).set(rec); } catch (e) {} }
     LS.set('tk_' + h, rec);
     return rec;
   },
