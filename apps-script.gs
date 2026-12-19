@@ -1,11 +1,11 @@
 /**
  * the tamiko house (tamiko.club/house) → Google Sheet with two tabs + card images in Drive.
- * Runs in the tamikotechnologies@gmail.com Google account, like the other Tamiko forms script.
+ * Runs in the priyanshu@tamiko.club Google account (the account that owns the sheet below).
  *
  * Setup (one time, about 3 minutes):
  * 1. script.google.com → New project → name it "Tamiko house". Paste this whole file. Save.
- * 2. Run setup() once and allow the permissions. It creates the sheet "Tamiko house — early access & waitlist"
- *    (tabs: Early access, Waitlist), a Drive folder "Tamiko house cards", and shares the sheet with NOTIFY_EMAIL.
+ * 2. Run setup() once and allow the permissions. It links the sheet "Tamiko house — early access & waitlist"
+ *    (tabs: Early access, Waitlist; already created in Drive) and makes a Drive folder "Tamiko house cards".
  * 3. Deploy → New deployment → type "Web app".  Execute as: Me.  Who has access: Anyone.
  *    Copy the Web app URL and paste it into house/index.html as  CFG.endpoint = "…".
  * 4. To get Excel: open the sheet → File → Download → Microsoft Excel (.xlsx).
@@ -15,6 +15,7 @@
  *   If nobody has joined that list for 24 hours, the next join adds 150, then the steps carry on.
  */
 const NOTIFY_EMAIL = "support@tamiko.club";
+const SHEET = "1DhYH3RwKf_g19Nc52d6f09-dPDgUQYnrHoI6K2MT1_s"; // https://docs.google.com/spreadsheets/d/1DhYH3RwKf_g19Nc52d6f09-dPDgUQYnrHoI6K2MT1_s/edit
 const START = { early: 1831, line: 4789 };
 const FIRST_STEP = 35, QUIET_JUMP = 150, QUIET_MS = 24 * 60 * 60 * 1000;
 
@@ -30,6 +31,7 @@ const COL = { // 1-based column numbers
 
 function setup() {
   const p = PropertiesService.getScriptProperties();
+  if (SHEET) p.setProperty("SHEET_ID", SHEET);
   if (!p.getProperty("SHEET_ID")) {
     const ss = SpreadsheetApp.create("Tamiko house — early access & waitlist");
     const first = ss.getSheets()[0]; first.setName(EARLY);

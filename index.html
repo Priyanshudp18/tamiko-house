@@ -193,7 +193,7 @@ const api = {
     await BE.ready; const h = await sha(phone);
     if (BE.db && BE.uid) { try { const sn = await BE.db.doc('members/' + BE.uid + '/entries/' + h).get(); if (sn.exists && sn.data().phone === phone) return Object.assign({}, sn.data()); } catch (e) {} }
     if (BE.db) { try { const sn = await BE.db.doc('index/' + h).get(); if (sn.exists) return Object.assign({ phone, partial: true }, sn.data()); } catch (e) {} }
-    return LS.get('tk_' + h);
+    return BE.db ? null : LS.get('tk_' + h);
   },
   async codeExists(code) {
     if (CFG.endpoint) { try { return !!(await EP.get({ a: 'code', code })).ok; } catch (e) { return false; } }
@@ -730,7 +730,7 @@ function round() {
   const r = ROUNDS[gi]; lock = false;
   sheet(`<p class="kick">LEVEL ${gi + 1} OF 3 · LUXE OR DUPE</p>${dots(3)}
 <h2 class="h">Spot the real one, bestie.</h2>
-<p class="sub">One\u2019s the moment. One\u2019s a copy.</p>
+<p class="sub">One\u2019s the moment. One\u2019s a copy. Get 2 of 3 right and you\u2019re in.</p>
 <div class="pair">${[r.a, r.b].map((cs, i) => `<button class="dome" data-i="${i}" aria-label="option ${i + 1}: ${cs.join(', ')}">${ART[r.k](r.c[i])}<ul>${cs.map((c) => `<li>${c}</li>`).join('')}</ul></button>`).join('')}</div>`, stepEarly);
   panel.querySelectorAll('.dome').forEach((b) => b.onclick = () => {
     if (lock) return; lock = true;
@@ -760,22 +760,22 @@ function shadeMatch() {
       else if (sel === i) sel = -1;
       else { const t = order[i]; order[i] = order[sel]; order[sel] = t; sel = -1; moves++; play('ok'); }
       draw();
-      if (order.every((v, k) => v === k)) { done = true; clearInterval(shadeT); marks[2] = 'ok'; S.score++; play('rise'); setTimeout(won, 900); }
+      if (order.every((v, k) => v === k)) { done = true; clearInterval(shadeT); marks[2] = 'ok'; S.score++; if (S.score >= 2) { play('rise'); setTimeout(won, 900); } else { play('no'); setTimeout(lost, 900); } }
     });
   };
   draw();
   clearInterval(shadeT);
-  shadeT = setInterval(() => { left--; const el = $('clock'); if (!el) { clearInterval(shadeT); return; } el.textContent = '0:' + String(Math.max(0, left)).padStart(2, '0'); if (left <= 7) el.style.color = '#ff8a93'; if (left <= 5 && left > 0) play('tick'); if (left <= 0 && !done) { done = true; clearInterval(shadeT); marks[2] = 'no'; play('no'); lost(); } }, 1000);
+  shadeT = setInterval(() => { left--; const el = $('clock'); if (!el) { clearInterval(shadeT); return; } el.textContent = '0:' + String(Math.max(0, left)).padStart(2, '0'); if (left <= 7) el.style.color = '#ff8a93'; if (left <= 5 && left > 0) play('tick'); if (left <= 0 && !done) { done = true; clearInterval(shadeT); marks[2] = 'no'; if (S.score >= 2) { play('rise'); won(); } else { play('no'); lost(); } } }, 1000);
 }
 async function afterUnlock() {
   if (S.upgrade) { sheet(`<p class="kick">ONE MOMENT</p><h2 class="h">Moving you to the fast lane…</h2><div class="spin" aria-hidden="true"></div>`); await api.upgrade(S); S.upgrade = false; ME = Object.assign({}, S); setCta(); play('rise'); showCard(false); } else stepPlace();
 }
 function won() {
-  sheet(`<p class="kick">EARLY ACCESS · UNLOCKED</p>${dots(3)}<h2 class="h">Ate. No notes.</h2><p class="sub">${S.score} of 3, and that shade line-up was clean. You\u2019re a founding Tamikian.</p><button class="btn" id="nx">Claim my seat</button>`);
+  sheet(`<p class="kick">EARLY ACCESS · UNLOCKED</p>${dots(3)}<h2 class="h">Ate. No notes.</h2><p class="sub">${S.score} of 3. Two right is all it takes, and you did that. You\u2019re a founding Tamikian.</p><button class="btn" id="nx">Claim my seat</button>`);
   $('nx').onclick = afterUnlock;
 }
 function lost() {
-  sheet(`<p class="kick">TIME\u2019S UP</p>${dots(3)}<h2 class="h">Almost slayed.</h2><p class="sub">The shade puzzle got you. Run it back, or grab a spot on the waitlist.</p><button class="btn" id="ag">Run it back</button><button class="btn ghost" id="wl">Join the waitlist</button>`);
+  sheet(`<p class="kick">SO CLOSE</p>${dots(3)}<h2 class="h">Almost slayed.</h2><p class="sub">You needed 2 of 3. Run it back, or grab a spot on the waitlist.</p><button class="btn" id="ag">Run it back</button><button class="btn ghost" id="wl">Join the waitlist</button>`);
   $('ag').onclick = startGame; $('wl').onclick = backToLine;
 }
 
